@@ -16,6 +16,7 @@ local SYNTHESIS_TAB = 4
 local SYNTHESIS_POLL_MS = 150
 local GLOW_FRAME_MS = 32
 local GLOW_CYCLE_MS = 2000
+local NOTICE_OPACITY = {.10,.24,.52,1}
 
 -- Antique Gold, as used in Mazrim Raid Frames and Tools.
 local C = {
@@ -402,6 +403,7 @@ function U.new(api, store, inventory)
     end
     local function resetSession()
         draft,selected,priorTargets,previousResult = nil,nil,nil,nil
+        planView.dismissedPool=nil
         path=nil
         stale,dirty,itemChanged = false,false,false
         practice,practiceFull = false,false
@@ -436,6 +438,7 @@ function U.new(api, store, inventory)
         -- An explicit reread replaces every value the game can verify. Keep
         -- hand-entered gaps only for the same unchanged item and grade.
         local unchanged=selected and not stale and selected.fingerprint==fresh.fingerprint and selected.key==fresh.key
+        if not selected or selected.key~=fresh.key then planView.dismissedPool=nil end
         local grade=fresh.grade or (unchanged and draft.grade) or "unknown"
         local keepUnknown=unchanged and grade==draft.grade
         local rolls={}
@@ -995,8 +998,47 @@ function U.new(api, store, inventory)
             caption("plan_goal_state_"..i,goalStatus,have and C.good or upcoming and C.gold or C.muted)
         end
     end
+    local function paintNoticeGlow(strength)
+        -- Keep the text and button steady. Only the amber rim changes brightness.
+        for i,edge in ipairs(planView.glow) do
+            edge:SetColor(C.warn[1],C.warn[2],C.warn[3],NOTICE_OPACITY[i]*strength)
+        end
+    end
+    local function pulseNotice(elapsed)
+        if type(elapsed)~="number" or elapsed<=0 then return end
+        planView.age=(planView.age+elapsed)%GLOW_CYCLE_MS
+        planView.sincePulse=planView.sincePulse+elapsed
+        if planView.sincePulse<GLOW_FRAME_MS then return end
+        planView.sincePulse=0
+        paintNoticeGlow(.65+.35*math.cos(2*math.pi*planView.age/GLOW_CYCLE_MS))
+    end
+    local function showPoolNotice(pool)
+        local show=pool~=nil and pool~=planView.dismissedPool
+        if show and (not planView.compact or pool~=planView.activePool) then
+            planView.age,planView.sincePulse=0,0
+            paintNoticeGlow(1)
+        end
+        planView.activePool=pool
+        if show then
+            caption("pool_heading","More stats unlocked at "..gradeName(pool)..". You missed an earlier roll.",C.warn)
+        end
+        if show==planView.compact then return end
+        planView.compact=show
+        planView.notice:Show(show)
+        local plan=panels.plan
+        place(labels.target_title,plan,0,show and 238 or 175,260,show and 26 or 33)
+        place(labels.plan_summary,plan,318,show and 238 or 176,290,show and 26 or 30)
+        for i=1,5 do
+            local y=show and 266+(i-1)*31 or 216+(i-1)*39
+            local h=show and 28 or 36
+            place(planRows[i],plan,0,y,608,h)
+            place(labels["plan_goal_"..i],plan,14,y,317,h)
+            place(labels["plan_goal_state_"..i],plan,342,y,256,h)
+        end
+    end
     local function updatePlan(checked,chosen,matched)
         local result=M.analyse(draft.gear,draft)
+        showPoolNotice(not stale and result.missedPool or nil)
         local atCap=draft.grade==FINAL_GRADE
         local xp=linkedXP()
         local stop=result.nextStop
@@ -1366,6 +1408,25 @@ function U.new(api, store, inventory)
             label("plan_goal_state_"..i,plan,"",342,y,256,36,14,C.muted)
         end
         labelBlock("plan_basis",plan,"",0,419,608,21,2,13,C.muted)
+        local notice=make("emptywidget","pool_notice",plan,0,168,608,68)
+        planView.notice=notice
+        planView.glow={}
+        for i,opacity in ipairs(NOTICE_OPACITY) do
+            local inset=(i-1)*2
+            planView.glow[i]=rect(notice,inset,inset,608-2*inset,68-2*inset,C.warn,opacity)
+        end
+        rect(notice,8,8,592,52,C.amber)
+        label("pool_alert",notice,"!",11,12,30,44,27,C.warn).style:SetAlign(ALIGN.CENTER)
+        label("pool_heading",notice,"",44,8,436,19,14,C.warn)
+        labelBlock("pool_message",notice,
+            "You can continue, but rerolling could cost significantly more than starting over.",
+            44,27,436,16,2,13,C.text)
+        button("pool_dismiss",notice,"OK, got it",490,16,102,36,function()
+            planView.dismissedPool=planView.activePool
+            showPoolNotice(planView.activePool)
+        end)
+        paintButton("pool_dismiss","OK, got it",true,true)
+        notice:Show(false)
         button("check_result",root,"",638,580,230,41,checkResult)
         button("practice_action",root,"",638,580,230,41,practiceStep)
         button("undo_result",root,"Undo result",20,459,193,41,undoResult)
@@ -1441,6 +1502,9 @@ function U.new(api, store, inventory)
                 return
             end
             picker:Update()
+            if page=="plan" and planView.compact and not picker:IsOpen() then
+                pulseNotice(type(owner)=="number" and owner or elapsed)
+            end
             if page=="targets" then editor:Update() end
             if page=="current" then currentEditor:Update() end
             if not itemChanged then return end

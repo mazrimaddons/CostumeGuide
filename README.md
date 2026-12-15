@@ -12,6 +12,8 @@ Costume Guide does the maths for each grade to help you build your ideal costume
 
 After changing your gear in game, click **I've upgraded** or **I've rerolled**. Choose the new grade if it changed, tick the target stats now on your item and click **Back to guide**. Use **Undo result** if you made a mistake.
 
+If you missed an earlier target stat and more stats have since unlocked, a gold warning pulses on **Next step**. Rerolling could now cost more than starting over. Click **OK, got it** to dismiss the warning and continue with the same plan.
+
 ## Useful tips
 
 - **Practice** starts blank. Try upgrades and rerolls without spending materials.
@@ -21,7 +23,7 @@ After changing your gear in game, click **I've upgraded** or **I've rerolled**. 
 
 ## Installation
 
-Install **Costume Guide** through Classic Addon Manager once listed, or download the **Costume_Guide_1.0.0.zip** asset from [GitHub Releases](https://github.com/mazrimaddons/CostumeGuide/releases/latest).
+Install **Costume Guide** through Classic Addon Manager or download the **Costume_Guide_1.0.1.zip** asset from [GitHub Releases](https://github.com/mazrimaddons/CostumeGuide/releases/latest).
 
 For manual installation, extract the `mazrim_costume_guide` folder into `Documents/AAClassic/Addon` and add `mazrim_costume_guide` to `Addon/addons.txt` on its own line if missing. Keep your existing `.data` folder when updating.
 

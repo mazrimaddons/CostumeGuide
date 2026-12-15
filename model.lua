@@ -89,6 +89,14 @@ local function unlockOrder(stat)
     local grade = stat and grades[stat.unlock]
     return grade and grade.order
 end
+-- The pool can grow even when none of the five chosen stats unlocks.
+local expansions = {}
+for gear, rows in pairs(D.stats) do
+    expansions[gear] = {}
+    for _, stat in ipairs(rows) do
+        if unlockOrder(stat) then expansions[gear][stat.unlock] = true end
+    end
+end
 -- Build a new custom target list without changing the plan. Partial current
 -- observations are useful here, but only actual eligible slots may be copied.
 -- Existing future-grade targets remain valid targets and fill spare positions.
@@ -327,6 +335,21 @@ function M.analyse(gear, plan)
         out.nextGrade = nextGrade
     end
     out.roadmap = M.roadmap(gear, plan.goals)
+    if out.status == "reroll" then
+        -- Compare only against what could fit before each expansion. A newly
+        -- available stat is not overdue, nor can it replace an earlier match.
+        for i = 2, #out.roadmap do
+            local step, before = out.roadmap[i], out.roadmap[i - 1]
+            if grades[step.grade].order > grade.order then break end
+            if expansions[gear][step.grade] then
+                local earlier = 0
+                for _, id in ipairs(before.candidates) do
+                    if matched[id] then earlier = earlier + 1 end
+                end
+                if earlier < before.requiredWanted then out.missedPool = step.grade end
+            end
+        end
+    end
     if out.status == "advance" then
         out.nextStopTargets = {}
         for _, row in ipairs(out.roadmap) do

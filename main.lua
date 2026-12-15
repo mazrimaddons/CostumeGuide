@@ -1,6 +1,6 @@
 local api = require("api")
 -- The game's addon list displays descriptions in a fixed-width column.
-local addon = {name="Costume Guide",author="Mazrim",version="1.0.0",
+local addon = {name="Costume Guide",author="Mazrim",version="1.0.1",
     desc="Plan costume and undies stats."}
 local window,active=nil,false
 function addon.OnLoad()
