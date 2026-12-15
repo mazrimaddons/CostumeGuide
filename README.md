@@ -1,6 +1,6 @@
 # Costume Guide
 
-Plan your costume and undergarment upgrades in **ArcheAge Classic**. Pick five stats you want to keep and see when to add XP, where to stop and which roll you can safely replace.
+Costume Guide does the maths for each grade to help you build your ideal costume or undergarments and save gold on rerolls. Follow simple in-game prompts to see when to add XP, when to stop and which stats to reroll.
 
 ## Make your first plan
 
